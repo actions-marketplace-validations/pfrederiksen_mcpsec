@@ -14,6 +14,7 @@ MCPSec uses OCSF **Security Finding** (class_uid: `2001`).
 |-------|------|-------------|-------|
 | `class_uid` | integer | OCSF event class | `2001` (Security Finding) |
 | `category_uid` | integer | Event category | `2` (Findings) |
+| `type_uid` | integer | Class and activity | `200101` (`class_uid * 100 + activity_id`) |
 | `activity_id` | integer | Activity type | `1` (Create) |
 | `severity_id` | integer | Severity level (1-5) | See mapping below |
 | `severity` | string | Severity label | `critical`, `high`, `medium`, `low`, `info` |
@@ -33,7 +34,7 @@ MCPSec uses OCSF **Security Finding** (class_uid: `2001`).
 
 | Field | Type | Description | Example |
 |-------|------|-------------|---------|
-| `finding.uid` | string | Rule identifier | `"MCP04-001"` |
+| `finding.uid` | string | Rule identifier | `"MCP01-101"` |
 | `finding.title` | string | Finding title | `"Plain-text secret in server environment"` |
 | `finding.desc` | string | Detailed description | `"Server environment variable contains..."` |
 | `finding.remediation.desc` | string | Remediation guidance | `"Move secrets to a secrets manager..."` |
@@ -50,7 +51,15 @@ MCPSec uses OCSF **Security Finding** (class_uid: `2001`).
 | Field | Type | Description | Example |
 |-------|------|-------------|---------|
 | `metadata.product.name` | string | Scanner name | `"MCPSec Audit"` |
-| `metadata.version` | string | Scanner version | `"1.0.0"` |
+| `metadata.version` | string | Scanner version | `"1.1.0"` |
+
+### `unmapped` Object
+
+Product-specific fields that are not part of the OCSF Security Finding class live under `unmapped`. The object is omitted when a finding has no category, which applies to supplemental `SUP-` checks.
+
+| Field | Type | Description | Example |
+|-------|------|-------------|---------|
+| `unmapped.owasp_mcp` | string | OWASP MCP Top 10:2025 beta category | `"MCP01"` |
 
 ## Complete Example
 
@@ -58,12 +67,13 @@ MCPSec uses OCSF **Security Finding** (class_uid: `2001`).
 {
   "class_uid": 2001,
   "category_uid": 2,
+  "type_uid": 200101,
   "activity_id": 1,
   "severity_id": 5,
   "severity": "critical",
   "time": 1772757930,
   "finding": {
-    "uid": "MCP04-001",
+    "uid": "MCP01-101",
     "title": "Plain-text secret in server environment",
     "desc": "Server environment variable contains a plain-text secret or API key, exposing credentials to any process reading the config.",
     "remediation": {
@@ -80,7 +90,10 @@ MCPSec uses OCSF **Security Finding** (class_uid: `2001`).
     "product": {
       "name": "MCPSec Audit"
     },
-    "version": "1.0.0"
+    "version": "1.1.0"
+  },
+  "unmapped": {
+    "owasp_mcp": "MCP01"
   }
 }
 ```
@@ -96,4 +109,5 @@ mcpsec scan --format json -o findings.json mcp-config.json
 
 # Pipe to jq for filtering
 mcpsec scan --format json mcp-config.json | jq '.[] | select(.severity == "critical")'
+mcpsec scan --format json mcp-config.json | jq '.[] | select(.unmapped.owasp_mcp == "MCP01")'
 ```

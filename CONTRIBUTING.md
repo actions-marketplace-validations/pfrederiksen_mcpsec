@@ -59,6 +59,11 @@ go run ./cmd/mcpsec scan path/to/manifest.json
 
 # Against a Claude Extensions directory
 go run ./cmd/mcpsec scan ~/Library/Application\ Support/Claude/Claude\ Extensions/
+
+# Inventory, drift, remote enumeration, and source review
+go run ./cmd/mcpsec discover
+go run ./cmd/mcpsec baseline create testdata/safe-server.json --output /tmp/mcpsec-baseline.json
+go run ./cmd/mcpsec source ./internal
 ```
 
 ## Writing YAML Rules
@@ -69,9 +74,13 @@ MCPSec uses YAML-based rules for community-contributed detections. See [docs/rul
 
 - [ ] Rule YAML follows the schema in `docs/rules-authoring.md`
 - [ ] Rule has a unique ID following the `MCPxx-Rxx` pattern
+- [ ] Rule filename prefix matches `owasp_mcp` (`mcp01-....yaml` for `MCP01`)
+- [ ] A new default rule does not repeat evidence a built-in check already reports
 - [ ] Rule matches `testdata/vulnerable-server.json` (when applicable)
 - [ ] Rule does NOT match `testdata/safe-server.json`
 - [ ] `mcpsec rules validate your-rule.yaml` passes
+- [ ] Regexes use Go syntax (no lookarounds); absence checks use `not_regex`
+- [ ] Network-only rules set `scope: remote`
 - [ ] Rule description and remediation are clear and actionable
 
 ## Writing Go Checks

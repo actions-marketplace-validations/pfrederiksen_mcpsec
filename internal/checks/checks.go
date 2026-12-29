@@ -1,6 +1,9 @@
 package checks
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
 
 // CheckFinding is a finding produced by a check.
 type CheckFinding struct {
@@ -27,18 +30,23 @@ type CheckContext struct {
 
 // ServerConfig mirrors the scanner's MCPServer for use in checks.
 type ServerConfig struct {
-	Command     string
-	Args        []string
-	URL         string
-	Transport   string
-	Environment map[string]string
-	Tools       []ToolConfig
-	Auth        *AuthConfig
-	TLS         *TLSConfig
-	Schema      *SchemaConfig
-	Logging     *LoggingConfig
-	RateLimit   *RateLimitConfig
-	Permissions []string
+	Command        string
+	Args           []string
+	URL            string
+	Transport      string
+	Environment    map[string]string
+	Headers        map[string]string
+	CWD            string
+	EnvFile        string
+	SandboxEnabled *bool
+	Tools          []ToolConfig
+	Definitions    []ToolConfig
+	Auth           *AuthConfig
+	TLS            *TLSConfig
+	Schema         *SchemaConfig
+	Logging        *LoggingConfig
+	RateLimit      *RateLimitConfig
+	Permissions    []string
 }
 
 type ToolConfig struct {
@@ -52,9 +60,15 @@ type ToolConfig struct {
 }
 
 type AuthConfig struct {
-	Type   string
-	Token  string
-	APIKey string
+	Type             string
+	Token            string
+	APIKey           string
+	Audience         string
+	Resource         string
+	PKCE             *bool
+	TokenPassthrough bool
+	RedirectURI      string
+	Scopes           []string
 }
 
 type TLSConfig struct {
@@ -79,4 +93,30 @@ type RateLimitConfig struct {
 	Enabled    bool
 	MaxRPS     int
 	MaxPayload int
+}
+
+// Described returns tool, resource, and prompt definitions that carry text
+// checks should inspect. Resource and prompt definitions stay out of schema
+// and duplicate-name checks.
+func (s ServerConfig) Described() []ToolConfig {
+	if len(s.Definitions) == 0 {
+		return s.Tools
+	}
+	combined := make([]ToolConfig, 0, len(s.Tools)+len(s.Definitions))
+	combined = append(combined, s.Tools...)
+	combined = append(combined, s.Definitions...)
+	return combined
+}
+
+// IsRemote reports whether the server communicates over a network transport.
+func (s ServerConfig) IsRemote() bool {
+	if s.URL != "" {
+		return true
+	}
+	switch strings.ToLower(strings.TrimSpace(s.Transport)) {
+	case "http", "https", "sse", "streamable-http", "websocket", "ws", "wss":
+		return true
+	default:
+		return false
+	}
 }
